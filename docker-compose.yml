@@ -1,4 +1,4 @@
-version: '3'
+version: '3.9'
 
 x-airflow-common:
   &airflow-common
@@ -43,19 +43,31 @@ services:
   airflow-init:
     <<: *airflow-common
     command: >
-      bash -c "pip install -r /opt/airflow/requirements.txt && airflow db init && airflow db upgrade && airflow users create --username admin --firstname admin --lastname admin --role Admin --email airflow@airflow.com --password admin"
+      bash -c "airflow db init && airflow db upgrade && airflow users create --username admin --firstname admin --lastname admin --role Admin --email airflow@airflow.com --password admin"
     restart: "no"
 
   airflow-webserver:
     <<: *airflow-common
+    user: airflow
     command: webserver
     ports:
       - "8080:8080"
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
 
   airflow-scheduler:
     <<: *airflow-common
+    user: airflow
     command: scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
 
   airflow-worker:
     <<: *airflow-common
+    user: airflow
     command: celery worker
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
